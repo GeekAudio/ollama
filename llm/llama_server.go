@@ -460,6 +460,19 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 
 	params = appendBatchArgs(params, launch.opts, launch.embedding, launch.numParallel)
 
+	if runtime.GOOS == "darwin" && runtime.GOARCH == "amd64" &&
+		launch.opts.NumGPU != 0 && slices.ContainsFunc(launch.gpuLibs, func(dir string) bool {
+		return filepath.Base(dir) == "cuda_nvk"
+	}) {
+		// llama-server's sequence-removal probe needs a logical batch of two.
+		// The bundled NVK CUDA backend is validated with one token per GPU
+		// microbatch and skips llama-server's synthetic model warm-up.
+		if launch.opts.NumBatch == 1 {
+			params = append(params, "-b", "2")
+		}
+		params = append(params, "-ub", "1", "--no-warmup")
+	}
+
 	// GPU layer offloading — only pass if user explicitly set it (non-default).
 	// Default behavior: let llama-server auto-detect via -ngl auto.
 	if launch.opts.NumGPU > 0 {

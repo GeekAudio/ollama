@@ -1,5 +1,7 @@
 # Development
 
+[Intel macOS CUDA build](darwin-cuda.md)
+
 Install prerequisites:
 
 - [Go](https://go.dev/doc/install)
